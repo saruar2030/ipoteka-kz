@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ипотечный калькулятор Казахстана — Расчет в тенге (₸)</title>
+    <!-- Подключение шрифта Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        emerald: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-brand-500 selection:text-white">
+
+    <!-- Всплывающее уведомление (Toast вместо alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 font-medium text-sm border border-slate-700 dark:border-slate-200">
+            <svg class="w-5 h-5 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">Расчет скопирован в буфер обмена!</span>
+        </div>
+    </div>
+
+    <!-- Шапка сервиса -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-brand-500/20">
+                    ₸
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Ипотека РК</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Умный калькулятор недвижимости Казахстана</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="copySummary()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-500/10 dark:hover:bg-brand-500/20 text-brand-700 dark:text-brand-400 font-medium text-xs sm:text-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                    </svg>
+                    <span>Поделиться</span>
+                </button>
+                <button id="themeToggle" aria-label="Переключить тему" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
+                    <!-- Иконка солнца (для тёмной темы) -->
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <!-- Иконка луны (для светлой темы) -->
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- ===================================================================== -->
+        <!-- РЕКЛАМНЫЙ БЛОК РСЯ №1 (ВЕРХНИЙ НАТИВНЫЙ / БАННЕРНЫЙ СЛОТ)              -->
+        <!-- ===================================================================== -->
+        <div class="w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/60 p-3 text-center overflow-hidden">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Рекламный блок РСЯ №1 (верхний)</div>
+            <div id="yandex_rtb_R-A-XXXXXX-1" class="min-h-[60px] sm:min-h-[90px] flex items-center justify-center text-xs text-slate-400">
+                <!-- ВСТАВИТЬ КОД РСЯ СЮДА (вместо этого комментария вставьте div и script от Яндекс Рекламы) -->
+                <span>Место для адаптивного баннера Яндекс.Директ / РСЯ</span>
+            </div>
+        </div>
+
+        <!-- Быстрые пресеты программ Казахстана -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Популярные программы РК (в 1 клик)</h2>
+                <span id="activePresetBadge" class="text-xs font-medium text-brand-600 dark:text-brand-400">Выбрано: 7-20-25</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <button type="button" onclick="applyPreset('7-20-25', 7, 20, 25)" id="preset-7-20-25" class="preset-btn text-left p-3.5 rounded-2xl border-2 border-brand-600 bg-brand-50/60 dark:bg-brand-500/10 dark:border-brand-500 transition-all shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">«7-20-25»</span>
+                        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-brand-600 text-white">7%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Взнос от 20% • до 25 лет</p>
+                </button>
+
+                <button type="button" onclick="applyPreset('nauryz', 9, 20, 19)" id="preset-nauryz" class="preset-btn text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Наурыз / Отау</span>
+                        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">9%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Взнос от 20% • до 19 лет</p>
+                </button>
+
+                <button type="button" onclick="applyPreset('otbasy', 5, 50, 15)" id="preset-otbasy" class="preset-btn text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Отбасы 50/50</span>
+                        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">5%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Взнос 50% • до 15 лет</p>
+                </button>
+
+                <button type="button" onclick="applyPreset('market', 19.5, 20, 20)" id="preset-market" class="preset-btn text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Рыночная</span>
+                        <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">19.5%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Взнос от 20% • до 20 лет</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- Основная рабочая сетка: Слева ввод, Справа результаты -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ЛЕВАЯ КОЛОНКА: Параметры и симулятор досрочного погашения (7 колонок) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Карточка параметров кредита -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-lg font-bold">Параметры недвижимости</h2>
+                        <!-- Переключатель типа платежа -->
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium">
+                            <button type="button" id="btnAnnuity" onclick="setPaymentType('annuity')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Аннуитетный</button>
+                            <button type="button" id="btnDiff" onclick="setPaymentType('diff')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Дифференцированный</button>
+                        </div>
+                    </div>
+
+                    <!-- 1. Стоимость недвижимости -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="priceInput" class="text-sm font-medium text-slate-600 dark:text-slate-400">Стоимость недвижимости</label>
+                            <div class="relative flex items-center">
+                                <input type="text" id="priceInput" value="35 000 000" inputmode="numeric" class="w-40 sm:w-44 text-right font-bold text-base sm:text-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <span class="absolute right-3 text-slate-400 font-semibold">₸</span>
+                            </div>
+                        </div>
+                        <input type="range" id="priceRange" min="5000000" max="150000000" step="500000" value="35000000" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-600">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>5 млн ₸</span>
+                            <span>50 млн ₸</span>
+                            <span>100 млн ₸</span>
+                            <span>150 млн ₸</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Первоначальный взнос (₸ и %) -->
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <label for="downPaymentInput" class="text-sm font-medium text-slate-600 dark:text-slate-400">Первоначальный взнос</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex items-center">
+                                    <input type="text" id="downPaymentInput" value="7 000 000" inputmode="numeric" class="w-36 sm:w-40 text-right font-bold text-base bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <span class="absolute right-3 text-slate-400 font-semibold">₸</span>
+                                </div>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="downPaymentPercent" value="20" min="0" max="90" step="1" class="w-20 text-right font-bold text-base bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-200 dark:border-brand-500/30 rounded-xl px-2.5 py-1.5 pr-6 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <span class="absolute right-2.5 text-brand-600 dark:text-brand-400 font-semibold text-sm">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="range" id="downPaymentRange" min="0" max="90" step="1" value="20" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-600">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>0%</span>
+                            <span>20%</span>
+                            <span>50%</span>
+                            <span>90%</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Срок кредита и Процентная ставка в 2 колонки -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+                        <!-- Срок -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label for="yearsInput" class="text-sm font-medium text-slate-600 dark:text-slate-400">Срок кредита</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="yearsInput" value="25" min="1" max="25" class="w-24 text-right font-bold text-base bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <span class="absolute right-3 text-slate-400 text-xs font-medium">лет</span>
+                                </div>
+                            </div>
+                            <input type="range" id="yearsRange" min="1" max="25" step="1" value="25" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-600">
+                            <div class="flex justify-between text-[11px] text-slate-400">
+                                <span>1 год</span>
+                                <span>15 лет</span>
+                                <span>25 лет</span>
+                            </div>
+                        </div>
+
+                        <!-- Ставка -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label for="rateInput" class="text-sm font-medium text-slate-600 dark:text-slate-400">Ставка годовых</label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="rateInput" value="7.0" min="0.1" max="40" step="0.1" class="w-24 text-right font-bold text-base bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <span class="absolute right-3 text-slate-400 text-xs font-semibold">%</span>
+                                </div>
+                            </div>
+                            <input type="range" id="rateRange" min="1" max="30" step="0.1" value="7.0" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-600">
+                            <div class="flex justify-between text-[11px] text-slate-400">
+                                <span>1%</span>
+                                <span>15%</span>
+                                <span>30%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Киллер-фича: Симулятор досрочного погашения -->
+                <div class="bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-emerald-200/80 dark:border-emerald-800/50 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">⚡</span>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Симулятор досрочного погашения</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Проверьте, сколько миллионов сэкономит небольшая доплата</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Поле и ползунок доплаты -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="extraPaymentInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">Доплата каждый месяц сверх платежа</label>
+                            <div class="relative flex items-center">
+                                <input type="text" id="extraPaymentInput" value="50 000" inputmode="numeric" class="w-36 sm:w-40 text-right font-bold text-base bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-xl px-3 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <span class="absolute right-3 text-emerald-600 dark:text-emerald-400 font-semibold">₸</span>
+                            </div>
+                        </div>
+                        <input type="range" id="extraPaymentRange" min="0" max="500000" step="5000" value="50000" class="w-full h-2 bg-emerald-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>0 ₸</span>
+                            <span>100 000 ₸</span>
+                            <span>250 000 ₸</span>
+                            <span>500 000 ₸</span>
+                        </div>
+                    </div>
+
+                    <!-- Стратегия досрочки -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Куда направлять доплату:</span>
+                        <div class="inline-flex p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                            <button type="button" id="btnReduceTerm" onclick="setExtraStrategy('term')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition-all">Уменьшать срок</button>
+                            <button type="button" id="btnReducePayment" onclick="setExtraStrategy('payment')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Уменьшать платеж</button>
+                        </div>
+                    </div>
+
+                    <!-- Карточка выгоды от досрочки -->
+                    <div id="extraSavingsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-emerald-100 dark:border-emerald-800/40">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Экономия на процентах</div>
+                            <div id="savedMoneyDisplay" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0 ₸</div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-emerald-100 dark:border-emerald-800/40">
+                            <div id="savedTimeLabel" class="text-xs text-slate-500 dark:text-slate-400">Закроете быстрее на</div>
+                            <div id="savedTimeDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 мес.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: Итоговый расчет и визуализация (5 колонок) -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-22">
+
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-lg shadow-slate-200/50 dark:shadow-none border border-slate-200/80 dark:border-slate-800 space-y-6">
+
+                    <!-- Главная цифра: Ежемесячный платеж -->
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ежемесячный платеж</span>
+                            <span id="paymentTypeBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Аннуитет</span>
+                        </div>
+                        <div id="monthlyPaymentDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-brand-600 dark:text-brand-400 mt-1.5">
+                            197 898 ₸
+                        </div>
+                        <p id="diffPaymentNote" class="text-xs text-slate-500 dark:text-slate-400 mt-1 hidden">
+                            Первый платеж → последний: <span id="lastPaymentDisplay" class="font-semibold">0 ₸</span>
+                        </p>
+                    </div>
+
+                    <!-- Визуальный прогресс-бар: Тело кредита vs Переплата -->
+                    <div class="space-y-2">
+                        <div class="h-3.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                            <div id="principalBar" class="bg-brand-600 h-full transition-all duration-300" style="width: 47%;"></div>
+                            <div id="interestBar" class="bg-amber-400 h-full transition-all duration-300" style="width: 53%;"></div>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+                                <span class="text-slate-500 dark:text-slate-400">Кредит (<span id="principalPct">47</span>%)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="text-slate-500 dark:text-slate-400">Переплата (<span id="interestPct">53</span>%)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Детализация в цифрах -->
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                        <div class="py-3 flex justify-between items-center">
+                            <span class="text-slate-500 dark:text-slate-400">Сумма кредита</span>
+                            <span id="loanAmountDisplay" class="font-bold text-slate-900 dark:text-white">28 000 000 ₸</span>
+                        </div>
+                        <div class="py-3 flex justify-between items-center">
+                            <span class="text-slate-500 dark:text-slate-400">Переплата по процентам</span>
+                            <span id="totalInterestDisplay" class="font-bold text-amber-600 dark:text-amber-400">31 369 400 ₸</span>
+                        </div>
+                        <div class="py-3 flex justify-between items-center">
+                            <span class="text-slate-500 dark:text-slate-400">Общая сумма выплат</span>
+                            <span id="totalPayoutDisplay" class="font-bold text-slate-900 dark:text-white">59 369 400 ₸</span>
+                        </div>
+                        <div class="py-3 flex justify-between items-center">
+                            <span class="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                Рекомендуемый доход
+                                <span title="По требованиям банков РК ежемесячный платеж не должен превышать 50% от официального дохода семьи" class="cursor-help text-slate-400">ⓘ</span>
+                            </span>
+                            <span id="requiredIncomeDisplay" class="font-bold text-emerald-600 dark:text-emerald-400">от 395 796 ₸</span>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка скопировать расчет для клиента / мессенджера -->
+                    <button type="button" onclick="copySummary()" class="w-full py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                        </svg>
+                        <span>Скопировать расчет для WhatsApp / Telegram</span>
+                    </button>
+                </div>
+
+                <!-- ===================================================================== -->
+                <!-- РЕКЛАМНЫЙ БЛОК РСЯ №2 (ПОД БЛОКОМ РЕЗУЛЬТАТОВ — САМЫЙ КЛИКАБЕЛЬНЫЙ)    -->
+                <!-- ===================================================================== -->
+                <div class="w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/60 p-4 text-center overflow-hidden">
+                    <div class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Рекламный блок РСЯ №2 (под расчетом)</div>
+                    <div id="yandex_rtb_R-A-XXXXXX-2" class="min-h-[120px] flex items-center justify-center text-xs text-slate-400">
+                        <!-- ВСТАВИТЬ КОД РСЯ СЮДА (вместо этого комментария вставьте div и script от Яндекс Рекламы) -->
+                        <span>Место для текстово-графического блока РСЯ</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Раскрывающийся аккордеон: График платежей по годам и месяцам -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <button type="button" id="toggleScheduleBtn" onclick="toggleSchedule()" class="w-full p-5 sm:p-6 flex items-center justify-between text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold">График платежей по годам и месяцам</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Нажмите, чтобы посмотреть детализацию погашения основного долга и процентов (с учетом досрочных платежей)</p>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 ml-4">
+                    <svg id="scheduleChevron" class="w-5 h-5 text-slate-600 dark:text-slate-300 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </button>
+
+            <div id="scheduleContainer" class="hidden border-t border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-3">Год / Месяц</th>
+                            <th class="py-3 px-3 text-right">Платеж</th>
+                            <th class="py-3 px-3 text-right">Основной долг</th>
+                            <th class="py-3 px-3 text-right">Проценты</th>
+                            <th class="py-3 px-3 text-right">Остаток долга</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                        <!-- Генерируется через JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Подвал -->
+        <footer class="text-center text-xs text-slate-400 py-4 space-y-1">
+            <p>Расчет является предварительным и носит информационный характер. Точные условия зависят от банка второго уровня РК и вашей кредитной истории.</p>
+            <p>© 2026 Ипотечный калькулятор Казахстана</p>
+        </footer>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+        // =========================================================================
+        const state = {
+            price: 35000000,
+            downPayment: 7000000,
+            downPaymentPercent: 20,
+            years: 25,
+            rate: 7.0,
+            paymentType: 'annuity', // 'annuity' | 'diff'
+            extraPayment: 50000,
+            extraStrategy: 'term',  // 'term' | 'payment'
+            presetName: '7-20-25',
+            scheduleData: [],       // Массив по годам для таблицы
+            summaryText: ''         // Текст для копирования
+        };
+
+        // =========================================================================
+        // УТИЛИТЫ ФОРМАТИРОВАНИЯ И ЧИСЕЛ
+        // =========================================================================
+        function formatMoney(num) {
+            if (!isFinite(num) || isNaN(num)) return '0 ₸';
+            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+        }
+
+        function formatNumber(num) {
+            if (!isFinite(num) || isNaN(num)) return '0';
+            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        }
+
+        function parseCleanNumber(str) {
+            const cleaned = String(str).replace(/[^\d]/g, '');
+            return cleaned ? parseInt(cleaned, 10) : 0;
+        }
+
+        function formatDuration(totalMonths) {
+            if (totalMonths <= 0) return '0 мес.';
+            const yrs = Math.floor(totalMonths / 12);
+            const mos = totalMonths % 12;
+            const parts = [];
+            if (yrs > 0) {
+                let word = 'лет';
+                if (yrs % 10 === 1 && yrs % 100 !== 11) word = 'год';
+                else if ([2, 3, 4].includes(yrs % 10) && ![12, 13, 14].includes(yrs % 100)) word = 'года';
+                parts.push(`${yrs} ${word}`);
+            }
+            if (mos > 0) parts.push(`${mos} мес.`);
+            return parts.join(' ');
+        }
+
+        // =========================================================================
+        // ЭЛЕМЕНТЫ DOM
+        // =========================================================================
+        const els = {
+            priceInput: document.getElementById('priceInput'),
+            priceRange: document.getElementById('priceRange'),
+            downPaymentInput: document.getElementById('downPaymentInput'),
+            downPaymentPercent: document.getElementById('downPaymentPercent'),
+            downPaymentRange: document.getElementById('downPaymentRange'),
+            yearsInput: document.getElementById('yearsInput'),
+            yearsRange: document.getElementById('yearsRange'),
+            rateInput: document.getElementById('rateInput'),
+            rateRange: document.getElementById('rateRange'),
+            extraPaymentInput: document.getElementById('extraPaymentInput'),
+            extraPaymentRange: document.getElementById('extraPaymentRange'),
+
+            monthlyPaymentDisplay: document.getElementById('monthlyPaymentDisplay'),
+            paymentTypeBadge: document.getElementById('paymentTypeBadge'),
+            diffPaymentNote: document.getElementById('diffPaymentNote'),
+            lastPaymentDisplay: document.getElementById('lastPaymentDisplay'),
+            loanAmountDisplay: document.getElementById('loanAmountDisplay'),
+            totalInterestDisplay: document.getElementById('totalInterestDisplay'),
+            totalPayoutDisplay: document.getElementById('totalPayoutDisplay'),
+            requiredIncomeDisplay: document.getElementById('requiredIncomeDisplay'),
+
+            principalBar: document.getElementById('principalBar'),
+            interestBar: document.getElementById('interestBar'),
+            principalPct: document.getElementById('principalPct'),
+            interestPct: document.getElementById('interestPct'),
+
+            savedMoneyDisplay: document.getElementById('savedMoneyDisplay'),
+            savedTimeLabel: document.getElementById('savedTimeLabel'),
+            savedTimeDisplay: document.getElementById('savedTimeDisplay'),
+
+            scheduleTableBody: document.getElementById('scheduleTableBody')
+        };
+
+        // =========================================================================
+        // ПЕРЕКЛЮЧАТЕЛИ ПРЕСЕТОВ, ТИПОВ ПЛАТЕЖЕЙ И СТРАТЕГИИ ДОСРОЧКИ
+        // =========================================================================
+        function applyPreset(key, rate, downPct, years) {
+            state.rate = rate;
+            state.downPaymentPercent = downPct;
+            state.years = years;
+            state.downPayment = Math.round(state.price * (downPct / 100));
+
+            const names = {
+                '7-20-25': '7-20-25',
+                'nauryz': 'Наурыз / Отау',
+                'otbasy': 'Отбасы 50/50',
+                'market': 'Рыночная'
+            };
+            state.presetName = names[key] || 'Индивидуальный';
+            document.getElementById('activePresetBadge').textContent = `Выбрано: ${state.presetName}`;
+
+            // Стили кнопок пресетов
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = 'preset-btn text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 transition-all';
+            });
+            const activeBtn = document.getElementById(`preset-${key}`);
+            if (activeBtn) {
+                activeBtn.className = 'preset-btn text-left p-3.5 rounded-2xl border-2 border-brand-600 bg-brand-50/60 dark:bg-brand-500/10 dark:border-brand-500 transition-all shadow-sm';
+            }
+
+            syncInputs();
+            calculateAll();
+        }
+
+        function clearPresetHighlight() {
+            state.presetName = 'Свои параметры';
+            document.getElementById('activePresetBadge').textContent = 'Свои параметры';
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = 'preset-btn text-left p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-400 transition-all';
+            });
+        }
+
+        function setPaymentType(type) {
+            state.paymentType = type;
+            if (type === 'annuity') {
+                document.getElementById('btnAnnuity').className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                document.getElementById('btnDiff').className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                els.paymentTypeBadge.textContent = 'Аннуитет';
+            } else {
+                document.getElementById('btnDiff').className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                document.getElementById('btnAnnuity').className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                els.paymentTypeBadge.textContent = 'Дифференцированный';
+            }
+            calculateAll();
+        }
+
+        function setExtraStrategy(strategy) {
+            state.extraStrategy = strategy;
+            if (strategy === 'term') {
+                document.getElementById('btnReduceTerm').className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition-all';
+                document.getElementById('btnReducePayment').className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            } else {
+                document.getElementById('btnReducePayment').className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow-sm transition-all';
+                document.getElementById('btnReduceTerm').className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            }
+            calculateAll();
+        }
+
+        function syncInputs() {
+            els.priceInput.value = formatNumber(state.price);
+            els.priceRange.value = Math.min(Math.max(state.price, 5000000), 150000000);
+
+            els.downPaymentInput.value = formatNumber(state.downPayment);
+            els.downPaymentPercent.value = Math.round(state.downPaymentPercent);
+            els.downPaymentRange.value = Math.min(Math.max(Math.round(state.downPaymentPercent), 0), 90);
+
+            els.yearsInput.value = state.years;
+            els.yearsRange.value = state.years;
+
+            els.rateInput.value = state.rate;
+            els.rateRange.value = Math.min(Math.max(state.rate, 1), 30);
+
+            els.extraPaymentInput.value = formatNumber(state.extraPayment);
+            els.extraPaymentRange.value = Math.min(Math.max(state.extraPayment, 0), 500000);
+        }
+
+        // =========================================================================
+        // МАТЕМАТИЧЕСКОЕ ЯДРО РАСЧЕТА ИПОТЕКИ И ДОСРОЧНОГО ПОГАШЕНИЯ
+        // =========================================================================
+        function simulateLoan(principal, annualRate, totalMonths, type, extraMonthly, strategy) {
+            if (principal <= 0) {
+                return {
+                    firstPayment: 0,
+                    lastPayment: 0,
+                    totalInterest: 0,
+                    totalPaid: 0,
+                    actualMonths: 0,
+                    yearsList: []
+                };
+            }
+
+            const monthlyRate = (annualRate / 100) / 12;
+            let balance = principal;
+            let totalInterest = 0;
+            let totalPaid = 0;
+            let firstPayment = 0;
+            let lastPayment = 0;
+            let actualMonths = 0;
+
+            const yearsMap = [];
+            let currentYearObj = null;
+
+            const startDate = new Date();
+            const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+
+            // Базовый аннуитетный платеж
+            const calcAnnuity = (bal, remMonths) => {
+                if (monthlyRate === 0) return bal / remMonths;
+                const factor = Math.pow(1 + monthlyRate, remMonths);
+                return bal * (monthlyRate * factor) / (factor - 1);
+            };
+
+            let currentAnnuity = calcAnnuity(balance, totalMonths);
+            const fixedDiffPrincipal = principal / totalMonths;
+
+            for (let m = 1; m <= totalMonths; m++) {
+                if (balance <= 0.01) break;
+                actualMonths = m;
+
+                const remMonths = totalMonths - m + 1;
+                const interestForMonth = balance * monthlyRate;
+                let basePrincipalForMonth = 0;
+
+                if (type === 'annuity') {
+                    if (strategy === 'payment' && m > 1 && extraMonthly > 0) {
+                        currentAnnuity = calcAnnuity(balance, remMonths);
+                    }
+                    basePrincipalForMonth = Math.max(0, currentAnnuity - interestForMonth);
+                } else {
+                    if (strategy === 'payment' && m > 1 && extraMonthly > 0) {
+                        basePrincipalForMonth = balance / remMonths;
+                    } else {
+                        basePrincipalForMonth = fixedDiffPrincipal;
+                    }
+                }
+
+                let regularPayment = basePrincipalForMonth + interestForMonth;
+                if (m === 1) firstPayment = regularPayment;
+
+                // Суммарное списание основного долга с учетом доплаты
+                let totalPrincipalStep = basePrincipalForMonth + extraMonthly;
+                if (totalPrincipalStep > balance) {
+                    totalPrincipalStep = balance;
+                }
+
+                const actualMonthPayment = totalPrincipalStep + interestForMonth;
+                lastPayment = regularPayment; // Запоминаем регулярный платеж без досрочки для отображения диапазона дифф. платежей
+
+                balance = Math.max(0, balance - totalPrincipalStep);
+                totalInterest += interestForMonth;
+                totalPaid += actualMonthPayment;
+
+                // Группировка по календарным годам для графика
+                const stepDate = new Date(startDate.getFullYear(), startDate.getMonth() + m, 1);
+                const yr = stepDate.getFullYear();
+                const moName = monthNames[stepDate.getMonth()] + ' ' + yr;
+
+                if (!currentYearObj || currentYearObj.year !== yr) {
+                    currentYearObj = {
+                        year: yr,
+                        payment: 0,
+                        principal: 0,
+                        interest: 0,
+                        endBalance: balance,
+                        months: []
+                    };
+                    yearsMap.push(currentYearObj);
+                }
+
+                currentYearObj.payment += actualMonthPayment;
+                currentYearObj.principal += totalPrincipalStep;
+                currentYearObj.interest += interestForMonth;
+                currentYearObj.endBalance = balance;
+                currentYearObj.months.push({
+                    label: moName,
+                    payment: actualMonthPayment,
+                    principal: totalPrincipalStep,
+                    interest: interestForMonth,
+                    balance: balance
+                });
+            }
+
+            return {
+                firstPayment,
+                lastPayment,
+                totalInterest,
+                totalPaid,
+                actualMonths,
+                yearsList: yearsMap
+            };
+        }
+
+        function calculateAll() {
+            const loanAmount = Math.max(0, state.price - state.downPayment);
+            const totalMonths = state.years * 12;
+
+            // 1. Базовый расчет БЕЗ досрочного погашения
+            const baseSim = simulateLoan(loanAmount, state.rate, totalMonths, state.paymentType, 0, 'term');
+
+            // 2. Расчет С учетом досрочного погашения
+            const extraSim = state.extraPayment > 0
+                ? simulateLoan(loanAmount, state.rate, totalMonths, state.paymentType, state.extraPayment, state.extraStrategy)
+                : baseSim;
+
+            // Обновление основных показателей (показываем базовый платеж, а выгоду от досрочки в зеленом блоке)
+            els.monthlyPaymentDisplay.textContent = formatMoney(baseSim.firstPayment);
+
+            if (state.paymentType === 'diff' && loanAmount > 0) {
+                els.diffPaymentNote.classList.remove('hidden');
+                els.lastPaymentDisplay.textContent = formatMoney(baseSim.lastPayment);
+            } else {
+                els.diffPaymentNote.classList.add('hidden');
+            }
+
+            els.loanAmountDisplay.textContent = formatMoney(loanAmount);
+            els.totalInterestDisplay.textContent = formatMoney(baseSim.totalInterest);
+            els.totalPayoutDisplay.textContent = formatMoney(baseSim.totalPaid);
+            els.requiredIncomeDisplay.textContent = 'от ' + formatMoney(baseSim.firstPayment * 2);
+
+            // Диаграмма соотношения Тело / Переплата
+            if (baseSim.totalPaid > 0) {
+                const pPct = Math.round((loanAmount / baseSim.totalPaid) * 100);
+                const iPct = 100 - pPct;
+                els.principalBar.style.width = `${pPct}%`;
+                els.interestBar.style.width = `${iPct}%`;
+                els.principalPct.textContent = pPct;
+                els.interestPct.textContent = iPct;
+            } else {
+                els.principalBar.style.width = '100%';
+                els.interestBar.style.width = '0%';
+                els.principalPct.textContent = '100';
+                els.interestPct.textContent = '0';
+            }
+
+            // Обновление блока выгоды от досрочного погашения
+            const savedMoney = Math.max(0, baseSim.totalInterest - extraSim.totalInterest);
+            els.savedMoneyDisplay.textContent = formatMoney(savedMoney);
+
+            if (state.extraStrategy === 'term') {
+                els.savedTimeLabel.textContent = 'Закроете быстрее на';
+                const savedMonths = Math.max(0, baseSim.actualMonths - extraSim.actualMonths);
+                els.savedTimeDisplay.textContent = formatDuration(savedMonths);
+            } else {
+                els.savedTimeLabel.textContent = 'Платеж снизится до';
+                els.savedTimeDisplay.textContent = formatMoney(extraSim.lastPayment);
+            }
+
+            // Сохраняем график (если есть досрочка — строим график с учетом досрочки, чтобы пользователь видел реальное закрытие)
+            state.scheduleData = extraSim.yearsList;
+            renderScheduleTable();
+
+            // Подготовка текста для шаринга в WhatsApp/Telegram
+            state.summaryText =
+`🏠 Расчет ипотеки (${state.presetName})
+• Стоимость жилья: ${formatMoney(state.price)}
+• Первоначальный взнос: ${formatMoney(state.downPayment)} (${Math.round(state.downPaymentPercent)}%)
+• Сумма кредита: ${formatMoney(loanAmount)}
+• Срок: ${state.years} лет | Ставка: ${state.rate}%
+• Ежемесячный платеж: ${formatMoney(baseSim.firstPayment)}
+• Переплата банку: ${formatMoney(baseSim.totalInterest)}
+${state.extraPayment > 0 ? `⚡ С доплатой ${formatMoney(state.extraPayment)}/мес: экономия ${formatMoney(savedMoney)}!` : ''}`;
+        }
+
+        // =========================================================================
+        // ОТРИСОВКА ГРАФИКА ПЛАТЕЖЕЙ (АККОРДЕОН ПО ГОДАМ)
+        // =========================================================================
+        function renderScheduleTable() {
+            const tbody = els.scheduleTableBody;
+            tbody.innerHTML = '';
+
+            if (!state.scheduleData || state.scheduleData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Увеличьте стоимость недвижимости или уменьшите первоначальный взнос для расчета графика</td></tr>';
+                return;
+            }
+
+            state.scheduleData.forEach((yrObj, idx) => {
+                // Строка года
+                const trYear = document.createElement('tr');
+                trYear.className = 'bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer font-semibold transition-colors';
+                trYear.onclick = () => toggleYearRows(idx);
+                trYear.innerHTML = `
+                    <td class="py-3 px-3 flex items-center gap-2">
+                        <span id="yr-arrow-${idx}" class="text-xs text-brand-600 dark:text-brand-400 transition-transform">▶</span>
+                        <span>${yrObj.year} год</span>
+                    </td>
+                    <td class="py-3 px-3 text-right">${formatMoney(yrObj.payment)}</td>
+                    <td class="py-3 px-3 text-right text-brand-600 dark:text-brand-400">${formatMoney(yrObj.principal)}</td>
+                    <td class="py-3 px-3 text-right text-amber-600 dark:text-amber-400">${formatMoney(yrObj.interest)}</td>
+                    <td class="py-3 px-3 text-right">${formatMoney(yrObj.endBalance)}</td>
+                `;
+                tbody.appendChild(trYear);
+
+                // Строки месяцев внутри года (скрыты по умолчанию)
+                yrObj.months.forEach(mObj => {
+                    const trMonth = document.createElement('tr');
+                    trMonth.className = `year-detail-${idx} hidden text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900`;
+                    trMonth.innerHTML = `
+                        <td class="py-2 px-3 pl-8">${mObj.label}</td>
+                        <td class="py-2 px-3 text-right">${formatMoney(mObj.payment)}</td>
+                        <td class="py-2 px-3 text-right">${formatMoney(mObj.principal)}</td>
+                        <td class="py-2 px-3 text-right">${formatMoney(mObj.interest)}</td>
+                        <td class="py-2 px-3 text-right">${formatMoney(mObj.balance)}</td>
+                    `;
+                    tbody.appendChild(trMonth);
+                });
+            });
+        }
+
+        function toggleYearRows(idx) {
+            const rows = document.querySelectorAll(`.year-detail-${idx}`);
+            const arrow = document.getElementById(`yr-arrow-${idx}`);
+            let isHidden = true;
+            rows.forEach(r => {
+                r.classList.toggle('hidden');
+                isHidden = r.classList.contains('hidden');
+            });
+            if (arrow) {
+                arrow.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(90deg)';
+            }
+        }
+
+        function toggleSchedule() {
+            const container = document.getElementById('scheduleContainer');
+            const chevron = document.getElementById('scheduleChevron');
+            container.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        // =========================================================================
+        // КОПИРОВАНИЕ В БУФЕР ОБМЕНА И TOAST-УВЕДОМЛЕНИЕ
+        // =========================================================================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function copySummary() {
+            const textArea = document.createElement('textarea');
+            textArea.value = state.summaryText;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Расчет скопирован! Можно вставить в WhatsApp или Telegram');
+            } catch (err) {
+                showToast('Не удалось скопировать текст');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // =========================================================================
+        // СЛУШАТЕЛИ СОБЫТИЙ ВВОДА
+        // =========================================================================
+        // Стоимость жилья
+        els.priceRange.addEventListener('input', (e) => {
+            state.price = parseInt(e.target.value, 10);
+            state.downPayment = Math.round(state.price * (state.downPaymentPercent / 100));
+            syncInputs();
+            calculateAll();
+        });
+
+        els.priceInput.addEventListener('input', (e) => {
+            const val = parseCleanNumber(e.target.value);
+            state.price = val;
+            state.downPayment = Math.round(state.price * (state.downPaymentPercent / 100));
+            els.priceInput.value = formatNumber(val);
+            els.priceRange.value = Math.min(Math.max(val, 5000000), 150000000);
+            els.downPaymentInput.value = formatNumber(state.downPayment);
+            calculateAll();
+        });
+
+        // Первоначальный взнос (сумма)
+        els.downPaymentInput.addEventListener('input', (e) => {
+            let val = parseCleanNumber(e.target.value);
+            if (val > state.price) val = state.price;
+            state.downPayment = val;
+            state.downPaymentPercent = state.price > 0 ? (val / state.price) * 100 : 0;
+            els.downPaymentInput.value = formatNumber(val);
+            els.downPaymentPercent.value = Math.round(state.downPaymentPercent);
+            els.downPaymentRange.value = Math.min(Math.round(state.downPaymentPercent), 90);
+            clearPresetHighlight();
+            calculateAll();
+        });
+
+        // Первоначальный взнос (процент и ползунок)
+        const handleDownPctChange = (pctVal) => {
+            let pct = parseFloat(pctVal) || 0;
+            pct = Math.min(Math.max(pct, 0), 95);
+            state.downPaymentPercent = pct;
+            state.downPayment = Math.round(state.price * (pct / 100));
+            syncInputs();
+            clearPresetHighlight();
+            calculateAll();
+        };
+
+        els.downPaymentRange.addEventListener('input', (e) => handleDownPctChange(e.target.value));
+        els.downPaymentPercent.addEventListener('input', (e) => handleDownPctChange(e.target.value));
+
+        // Срок кредита
+        const handleYearsChange = (yrVal) => {
+            let yrs = parseInt(yrVal, 10) || 1;
+            yrs = Math.min(Math.max(yrs, 1), 30);
+            state.years = yrs;
+            els.yearsInput.value = yrs;
+            els.yearsRange.value = Math.min(yrs, 25);
+            clearPresetHighlight();
+            calculateAll();
+        };
+        els.yearsRange.addEventListener('input', (e) => handleYearsChange(e.target.value));
+        els.yearsInput.addEventListener('input', (e) => handleYearsChange(e.target.value));
+
+        // Процентная ставка
+        const handleRateChange = (rVal) => {
+            let r = parseFloat(rVal);
+            if (isNaN(r) || r < 0) r = 0.1;
+            if (r > 50) r = 50;
+            state.rate = r;
+            els.rateRange.value = Math.min(Math.max(r, 1), 30);
+            clearPresetHighlight();
+            calculateAll();
+        };
+        els.rateRange.addEventListener('input', (e) => {
+            els.rateInput.value = e.target.value;
+            handleRateChange(e.target.value);
+        });
+        els.rateInput.addEventListener('input', (e) => handleRateChange(e.target.value));
+
+        // Досрочное погашение
+        els.extraPaymentRange.addEventListener('input', (e) => {
+            state.extraPayment = parseInt(e.target.value, 10);
+            els.extraPaymentInput.value = formatNumber(state.extraPayment);
+            calculateAll();
+        });
+        els.extraPaymentInput.addEventListener('input', (e) => {
+            const val = parseCleanNumber(e.target.value);
+            state.extraPayment = val;
+            els.extraPaymentInput.value = formatNumber(val);
+            els.extraPaymentRange.value = Math.min(val, 500000);
+            calculateAll();
+        });
+
+        // =========================================================================
+        // ПЕРЕКЛЮЧЕНИЕ ТЁМНОЙ / СВЕТЛОЙ ТЕМЫ
+        // =========================================================================
+        const themeToggle = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        function updateThemeIcons() {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            } else {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            }
+        }
+
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            updateThemeIcons();
+        });
+
+        // Инициализация при загрузке
+        window.addEventListener('DOMContentLoaded', () => {
+            updateThemeIcons();
+            syncInputs();
+            calculateAll();
+        });
+    </script>
+</body>
+</html>
